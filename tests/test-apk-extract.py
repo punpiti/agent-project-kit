@@ -116,6 +116,14 @@ def main() -> int:
         (tmp / ".ai").mkdir()
         (tmp / ".ai" / "extract-first-hook.off").write_text("", encoding="utf-8")
         assert hook({"tool_name": "Read", "tool_input": {"file_path": str(pdf)}, "cwd": str(tmp)}, env) is None
+        (tmp / ".ai" / "extract-first-hook.off").unlink()
+        # A curated Markdown conversion beside the PDF wins over the cache.
+        (tmp / "renamed.md").write_text("# Converted", encoding="utf-8")
+        md_first = hook({"tool_name": "Read", "tool_input": {"file_path": str(moved)}, "cwd": str(tmp)}, env)
+        reason = md_first["hookSpecificOutput"]["permissionDecisionReason"]
+        assert str(tmp / "renamed.md") in reason and "text.md" not in reason, md_first
+        md_bash = hook({"tool_name": "Bash", "tool_input": {"command": "pdftotext renamed.pdf -"}, "cwd": str(tmp)}, env)
+        assert "renamed.md" in md_bash["hookSpecificOutput"]["permissionDecisionReason"], md_bash
         broken = subprocess.run([sys.executable, "-B", str(HOOK)], input="not json", capture_output=True, text=True)
         assert broken.returncode == 0 and not broken.stdout, broken
         settings = json.loads((ROOT / "templates" / "claude" / "extract-first-hook.settings.json").read_text())

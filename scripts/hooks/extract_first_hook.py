@@ -5,6 +5,9 @@ Fires for the main agent and its subagents, so the extract-first rule holds
 even when a subagent brief never mentioned it. Install with
 templates/claude/extract-first-hook.settings.json (see DATA_FLOW_POLICY.md).
 
+- A Markdown conversion beside the PDF (`X.md` next to `X.pdf`, or
+  `md/X.md`) wins over everything: the call is denied and the agent is sent
+  to that `.md`, which a person or agent already cleaned and checked.
 - Read of a `.pdf`, or a Bash command that extracts PDF text (pdftotext,
   pdfplumber, pypdf/PyPDF2, PyMuPDF get_text), is denied when the shared cache
   already covers that PDF, and the reason names the cached text file.
@@ -51,6 +54,14 @@ def pdf_paths_in(command: str, cwd: Path) -> list[Path]:
     return out
 
 
+def sibling_markdown(pdf: Path) -> Path | None:
+    """A curated Markdown conversion stored beside the PDF, if any."""
+    for candidate in (pdf.with_suffix(".md"), pdf.with_suffix(".MD"), pdf.parent / "md" / (pdf.stem + ".md")):
+        if candidate.is_file() and candidate.stat().st_size > 0:
+            return candidate
+    return None
+
+
 def decide(event: dict) -> dict | None:
     tool = event.get("tool_name")
     data = event.get("tool_input") or {}
@@ -69,6 +80,16 @@ def decide(event: dict) -> dict | None:
         return None
     if not pdfs:
         return None
+    converted = [(pdf, sibling_markdown(pdf)) for pdf in pdfs]
+    if all(md for _, md in converted):
+        lines = [f"{pdf.name}: a Markdown version exists at {md}; read or grep it instead of the PDF."
+                 for pdf, md in converted]
+        lines.append("Open the PDF only to check layout, figures or exact wording the .md flags as uncertain; "
+                     "render pages with " + str(KIT_SCRIPTS / "reference_extract" / "pdf_render_pages.py")
+                     + " and Read the PNG.")
+        return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny",
+                                       "permissionDecisionReason": "\n".join(lines)}}
+    pdfs = [pdf for pdf, md in converted if not md]
     sys.path.insert(0, str(KIT_SCRIPTS))
     import apk_extract  # noqa: E402
 

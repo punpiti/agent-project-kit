@@ -157,6 +157,13 @@ It does not require extraction merely to list, move, hash or deduplicate files.
    from an absent `.md`, or repeat extraction just to change output format.
    Check that the saved output exists and state whether coverage is partial.
 
+**Markdown beside the PDF comes first.** When `X.md` (or `md/X.md`) sits next
+to `X.pdf`, it is a curated conversion: read or grep it before the cache and
+before the PDF. Open the PDF only to check layout, figures, or wording the
+`.md` marks as uncertain. When you convert a reference PDF to Markdown for a
+project, save it under that rule (same stem, same folder) so every later
+project and agent finds it.
+
 ## Extraction Cache Contract
 
 One layout, so every agent, subagent, hook and `md_index.cache_hits()` finds
@@ -179,7 +186,7 @@ without `INDEX.md`, and stray extraction roots outside the contract.
 `templates/claude/extract-first-hook.settings.json` (merge into
 `.claude/settings.json`, or `~/.claude/settings.json` for every project). It
 denies reading a PDF or piping it through a text extractor when the cache
-covers it, names the cached `text.md`, and hints `apk.py extract` on a miss.
+covers it, names the cached `text.md` (or the sibling `X.md` when one exists), and hints `apk.py extract` on a miss.
 Rendering pages for figures is never blocked. Opt out per project with
 `.ai/extract-first-hook.off` or `APK_EXTRACT_FIRST=off`. Agents without hooks
 (Codex, Antigravity) follow the same rule from `AGENTS.md`.
