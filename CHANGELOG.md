@@ -4,6 +4,12 @@ All notable changes to Agent Project Kit are summarized here.
 
 ## Unreleased
 
+- `MACHINE_PROFILES.md` "Guest Users On Compute Nodes": per-guest key-only
+  accounts with no sudo, hub-only network share with `ProxyJump` to nodes the
+  owner cannot re-share, stable private-network addresses, and the default
+  priority (owner's jobs keep the full machine; guests `nice`, own `cold`
+  folder, no `hot` cache).
+
 ## 8.9.0-extract-first-canary — 2026-11-26
 
 - Extract-first is now a command and a hook, not only prose (field note

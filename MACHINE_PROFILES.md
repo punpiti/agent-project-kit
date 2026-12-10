@@ -208,6 +208,35 @@ matter which machine the session runs on.
 - Shared nodes carry other users' load. Respect it: never kill or renice
   processes you did not start.
 
+### Guest Users On Compute Nodes
+
+When the owner gives another person (a family member, student or colleague)
+access to the hub and compute nodes:
+
+- One personal account per guest on each node, with the same username
+  everywhere. SSH key only, no password, no sudo unless the owner says so.
+  The owner runs the account script with sudo; agents prepare it, they do not
+  hold the owner's sudo password. The same script creates the guest's folder on
+  the node's `cold` tier (mode 700).
+- Network access: share only the hub with the guest over the private network
+  (for example a Tailscale machine share to the guest's account). A node the
+  owner cannot re-share, such as one shared in from someone else's network, is
+  reached through the hub with `ProxyJump <hub>` in the guest's
+  `~/.ssh/config`. The guest's private key stays on the guest's machine; the
+  same public key goes on the hub and on every node. Check that the hub
+  can reach each node's SSH port before giving the guest the config.
+- Private-network addresses are stable per device; they change only when the
+  device is removed and re-added. Keep them in the guest's SSH config, not in
+  this kit.
+- Priority is the owner's decision, recorded in the owner's private notes.
+  Default: the owner's jobs keep the full machine (dispatch sizing does not
+  reserve room for guests); guests run with `nice -n 19`, use `tmux` for long
+  jobs, keep data in their own `cold` tier folder, never use the owner's
+  `hot` tier cache, and never kill processes they did not start. If the owner
+  reserves a slice for a guest, subtract it in dispatch sizing.
+- Usernames, addresses and the guest's identity go in the private inventory or
+  private notes, never in this kit or a public repository.
+
 ## Session Sync Across Machines
 
 Clones live outside synced folders, so work reaches other machines only when
